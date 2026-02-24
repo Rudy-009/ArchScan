@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebFetch(domain:apple.gadgethacks.com)",
+      "Bash(gemini:*)",
+      "Bash(xcodebuild:*)"
+    ]
+  }
+}
