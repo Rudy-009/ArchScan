@@ -2,12 +2,19 @@ import SwiftUI
 import Combine
 
 struct AnalyzingView: View {
-    let measurement: FootMeasurement
+    let bilateralResult: BilateralResult
     var onComplete: () -> Void
 
-    @State private var animatedArchHeight: Double = 0
-    @State private var animatedAHI: Double = 0
-    @State private var animatedCSI: Double = 0
+    // Left foot animated values
+    @State private var animLeftArchHeight: Double = 0
+    @State private var animLeftAHI: Double = 0
+    @State private var animLeftCSI: Double = 0
+
+    // Right foot animated values
+    @State private var animRightArchHeight: Double = 0
+    @State private var animRightAHI: Double = 0
+    @State private var animRightCSI: Double = 0
+
     @State private var dotCount = 1
     @State private var rotationAngle: Double = 0
     @State private var particleOpacity: Double = 0
@@ -23,32 +30,29 @@ struct AnalyzingView: View {
                 Spacer()
 
                 // 3D foot visualization (SwiftUI animated)
-                FootRotationView(rotation: rotationAngle, particleOpacity: particleOpacity)
-                    .frame(width: 280, height: 220)
-                    .padding(.bottom, 40)
+                BilateralFootRotationView(rotation: rotationAngle, particleOpacity: particleOpacity)
+                    .frame(width: 400, height: 220)
+                    .padding(.bottom, 32)
 
-                // Metric counting animations
-                VStack(spacing: 16) {
-                    MetricCounterRow(
-                        label: "arch_height",
-                        value: animatedArchHeight,
-                        unit: "mm",
-                        format: "%.1f"
-                    )
-                    MetricCounterRow(
-                        label: "AHI",
-                        value: animatedAHI,
-                        unit: "",
-                        format: "%.2f"
-                    )
-                    MetricCounterRow(
-                        label: "CSI",
-                        value: animatedCSI,
-                        unit: "%",
-                        format: "%.0f"
-                    )
+                // Bilateral metric counting animations
+                HStack(alignment: .top, spacing: 20) {
+                    // Left foot
+                    VStack(spacing: 12) {
+                        FootSideBadge(side: .left)
+                        MetricCounterRow(label: "arch_height", value: animLeftArchHeight, unit: "mm", format: "%.1f")
+                        MetricCounterRow(label: "AHI", value: animLeftAHI, unit: "", format: "%.2f")
+                        MetricCounterRow(label: "CSI", value: animLeftCSI, unit: "%", format: "%.0f")
+                    }
+
+                    // Right foot
+                    VStack(spacing: 12) {
+                        FootSideBadge(side: .right)
+                        MetricCounterRow(label: "arch_height", value: animRightArchHeight, unit: "mm", format: "%.1f")
+                        MetricCounterRow(label: "AHI", value: animRightAHI, unit: "", format: "%.2f")
+                        MetricCounterRow(label: "CSI", value: animRightCSI, unit: "%", format: "%.0f")
+                    }
                 }
-                .padding(.horizontal, 48)
+                .padding(.horizontal, 32)
                 .padding(.bottom, 36)
 
                 // Analyzing text
@@ -65,7 +69,7 @@ struct AnalyzingView: View {
 
                 Spacer()
             }
-            .padding(.horizontal, 32)
+            .padding(.horizontal, 16)
         }
         .onAppear { startAnimations() }
         .onReceive(dotTimer) { _ in
@@ -86,29 +90,74 @@ struct AnalyzingView: View {
             rotationAngle = 360
         }
 
-        // Counting animations
+        let left = bilateralResult.left
+        let right = bilateralResult.right
+
+        // Left foot counting animations
         withAnimation(.easeOut(duration: animationDuration)) {
-            animatedArchHeight = Double(measurement.archHeight)
+            animLeftArchHeight = Double(left.archHeight)
         }
         withAnimation(.easeOut(duration: animationDuration).delay(0.1)) {
-            animatedAHI = Double(measurement.archHeightIndex)
+            animLeftAHI = Double(left.archHeightIndex)
         }
         withAnimation(.easeOut(duration: animationDuration).delay(0.2)) {
-            animatedCSI = Double(measurement.chippauxIndex)
+            animLeftCSI = Double(left.chippauxIndex)
         }
 
-        // Auto-transition after scan completes
+        // Right foot counting animations
+        withAnimation(.easeOut(duration: animationDuration)) {
+            animRightArchHeight = Double(right.archHeight)
+        }
+        withAnimation(.easeOut(duration: animationDuration).delay(0.1)) {
+            animRightAHI = Double(right.archHeightIndex)
+        }
+        withAnimation(.easeOut(duration: animationDuration).delay(0.2)) {
+            animRightCSI = Double(right.chippauxIndex)
+        }
+
+        // Auto-transition after analysis completes
         DispatchQueue.main.asyncAfter(deadline: .now() + 3.2) {
             onComplete()
         }
     }
 }
 
-// MARK: - Foot Rotation View
+// MARK: - Foot Side Badge
 
-private struct FootRotationView: View {
+private struct FootSideBadge: View {
+    let side: FootSide
+
+    var body: some View {
+        Text(side.rawValue)
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .foregroundColor(.white)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 5)
+            .background(Color(hex: "#4A90D9"))
+            .cornerRadius(12)
+    }
+}
+
+// MARK: - Bilateral Foot Rotation View
+
+private struct BilateralFootRotationView: View {
     var rotation: Double
     var particleOpacity: Double
+
+    var body: some View {
+        HStack(spacing: 24) {
+            SingleFootRotation(rotation: rotation, particleOpacity: particleOpacity, mirrored: false)
+                .frame(width: 160, height: 200)
+            SingleFootRotation(rotation: rotation, particleOpacity: particleOpacity, mirrored: true)
+                .frame(width: 160, height: 200)
+        }
+    }
+}
+
+private struct SingleFootRotation: View {
+    var rotation: Double
+    var particleOpacity: Double
+    var mirrored: Bool
 
     var body: some View {
         ZStack {
@@ -118,12 +167,12 @@ private struct FootRotationView: View {
                     RadialGradient(
                         colors: [Color(hex: "#4A90D9").opacity(0.12), .clear],
                         center: .center,
-                        startRadius: 10,
-                        endRadius: 100
+                        startRadius: 5,
+                        endRadius: 60
                     )
                 )
-                .frame(width: 240, height: 120)
-                .offset(y: 60)
+                .frame(width: 140, height: 70)
+                .offset(y: 50)
 
             // Rotating foot mesh silhouette
             FootMeshShape()
@@ -132,13 +181,14 @@ private struct FootRotationView: View {
                     FootMeshShape()
                         .stroke(Color(hex: "#4A90D9").opacity(0.5), lineWidth: 1.5)
                 )
-                .frame(width: 180, height: 140)
+                .frame(width: 120, height: 100)
+                .scaleEffect(x: mirrored ? -1 : 1, y: 1)
                 .rotation3DEffect(.degrees(rotation * 0.3), axis: (x: 0, y: 1, z: 0))
                 .rotation3DEffect(.degrees(-18), axis: (x: 1, y: 0, z: 0))
 
             // Point cloud particles
             ParticleCloud(opacity: particleOpacity)
-                .frame(width: 200, height: 160)
+                .frame(width: 130, height: 110)
         }
     }
 }
@@ -192,10 +242,6 @@ private let cloudParticles: [Particle] = [
     Particle(id: 9,  x: 0.52, y: 0.65, size: 5),
     Particle(id: 10, x: 0.70, y: 0.70, size: 3),
     Particle(id: 11, x: 0.42, y: 0.78, size: 4),
-    Particle(id: 12, x: 0.20, y: 0.45, size: 4),
-    Particle(id: 13, x: 0.55, y: 0.38, size: 3),
-    Particle(id: 14, x: 0.78, y: 0.50, size: 4),
-    Particle(id: 15, x: 0.35, y: 0.60, size: 3)
 ]
 
 private struct ParticleDot: View {
@@ -247,28 +293,21 @@ private struct MetricCounterRow: View {
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             Text(label + ":")
-                .font(.system(size: 15, weight: .regular, design: .monospaced))
+                .font(.system(size: 13, weight: .regular, design: .monospaced))
                 .foregroundColor(Color(hex: "#1C2B3A").opacity(0.55))
-                .frame(width: 140, alignment: .leading)
+                .frame(width: 110, alignment: .leading)
 
             Text(String(format: format, value) + (unit.isEmpty ? "" : " " + unit))
-                .font(.system(size: 15, weight: .semibold, design: .monospaced))
+                .font(.system(size: 13, weight: .semibold, design: .monospaced))
                 .foregroundColor(Color(hex: "#4A90D9"))
-                .frame(width: 100, alignment: .trailing)
+                .frame(width: 80, alignment: .trailing)
                 .contentTransition(.numericText(value: value))
                 .animation(.easeOut(duration: 0.1), value: value)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 10)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
         .background(Color.white)
         .cornerRadius(8)
         .shadow(color: Color.black.opacity(0.05), radius: 4, x: 0, y: 2)
     }
-}
-
-// MARK: - Preview
-
-#Preview {
-    AnalyzingView(measurement: .sample, onComplete: {})
-        .frame(width: 1024, height: 1366)
 }

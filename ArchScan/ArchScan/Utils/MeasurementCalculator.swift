@@ -104,6 +104,7 @@ enum MeasurementCalculator {
         let csi = chippauxSmriakIndex(from: points)
 
         return FootMeasurement(
+            side: .left,  // 기본값; 호출처에서 side를 재지정
             archHeight: archH,
             archHeightIndex: ahi,
             chippauxIndex: csi,

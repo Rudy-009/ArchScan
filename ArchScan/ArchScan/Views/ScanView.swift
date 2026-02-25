@@ -20,12 +20,14 @@ struct ARScanView: UIViewRepresentable {
 
 // MARK: - ScanView
 
-/// Scene 2 — LiDAR Foot Scan
+/// Scene 2/3 — LiDAR Foot Scan (왼발 또는 오른발)
 /// Full-screen ARView with AR overlays, auto-starts when foot enters guide frame,
-/// auto-completes when confidence ≥ 90% or 3 seconds have elapsed.
+/// auto-completes when confidence >= 90% or 3 seconds have elapsed.
 struct ScanView: View {
 
     // MARK: - Dependencies
+
+    let footSide: FootSide
 
     @StateObject private var scanner = LiDARScanner()
 
@@ -75,9 +77,12 @@ struct ScanView: View {
         }
         .onChange(of: scanner.scanState) { _, newState in
             if case .completed(let measurement) = newState {
+                // side를 설정하여 반환
+                var result = measurement
+                result.side = footSide
                 // Brief pause before transitioning to give visual feedback
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    onScanComplete(measurement)
+                    onScanComplete(result)
                 }
             }
         }
@@ -95,6 +100,7 @@ struct ScanView: View {
                 .foregroundColor(.white.opacity(0.85))
                 .frame(width: 220, height: 380)
                 .shadow(color: .white.opacity(0.4), radius: 8)
+                .scaleEffect(x: footSide == .right ? -1 : 1, y: 1)  // 오른발은 좌우 반전
                 .scaleEffect(pulseScale)
                 .animation(
                     .easeInOut(duration: 1.2).repeatForever(autoreverses: true),
@@ -111,7 +117,7 @@ struct ScanView: View {
 
             // UI controls — pinned to edges
             VStack {
-                // Cancel button (top-left)
+                // Top bar: cancel button + foot side badge
                 HStack {
                     if let cancel = onCancel {
                         Button(action: cancel) {
@@ -122,6 +128,17 @@ struct ScanView: View {
                         }
                     }
                     Spacer()
+
+                    // Foot side badge
+                    Text(footSide == .left ? "왼발 스캔 중" : "오른발 스캔 중")
+                        .font(.system(size: 15, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .background(Color(hex: "#4A90D9").opacity(0.85))
+                        .cornerRadius(20)
+                        .padding(.trailing, 20)
+                        .padding(.top, 12)
                 }
 
                 Spacer()
@@ -154,11 +171,12 @@ struct ScanView: View {
     // MARK: - Instruction Text
 
     private var instructionText: String {
+        let sideText = footSide == .left ? "왼발" : "오른발"
         let conf = scanner.confidence
         if conf < 0.1 {
-            return "아이패드를 발 30cm 위에서\n수평으로 향해주세요"
+            return "아이패드를 \(sideText) 30cm 위에서\n수평으로 향해주세요"
         } else if conf < 0.5 {
-            return "발을 가이드라인 안에 맞춰주세요"
+            return "\(sideText)을 가이드라인 안에 맞춰주세요"
         } else if conf < 0.9 {
             return "잠시 움직이지 말고 유지해 주세요"
         } else {
@@ -177,7 +195,7 @@ struct ScanView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 60))
                     .foregroundColor(Color(hex: "#5EC98A"))
-                Text("스캔 완료!")
+                Text(footSide == .left ? "왼발 스캔 완료!" : "오른발 스캔 완료!")
                     .font(.system(.title2, design: .rounded).bold())
                     .foregroundColor(.white)
             }
@@ -357,10 +375,4 @@ private struct SeededRNG {
         state = state &* 6364136223846793005 &+ 1442695040888963407
         return Float(state >> 33) / Float(1 << 31)
     }
-}
-
-// MARK: - Preview
-
-#Preview {
-    ScanView(onScanComplete: { _ in })
 }

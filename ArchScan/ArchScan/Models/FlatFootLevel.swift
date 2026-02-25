@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum FlatFootLevel: String, CaseIterable, Identifiable {
+enum FlatFootLevel: String, CaseIterable, Identifiable, Equatable {
     case normal = "정상"
     case mild = "경도 평발"
     case moderate = "중등도 평발"

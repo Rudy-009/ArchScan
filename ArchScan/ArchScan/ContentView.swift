@@ -3,42 +3,53 @@ import SwiftUI
 // MARK: - App Scene Enum
 
 enum AppScene: Equatable {
-    case onboarding
-    case scanning
+    case scanningLeft      // 왼발 스캔
+    case scanningRight     // 오른발 스캔
     case analyzing
     case result
-    case report
 }
 
 // MARK: - Content View (Scene Router)
 
 struct ContentView: View {
 
-    @State private var currentScene: AppScene = .onboarding
-    @State private var measurement: FootMeasurement?
-    @State private var flatFootLevel: FlatFootLevel = .normal
+    @State private var currentScene: AppScene = .scanningLeft
+    @State private var leftMeasurement: FootMeasurement?
+    @State private var rightMeasurement: FootMeasurement?
+    @State private var bilateralResult: BilateralResult?
 
     var body: some View {
         ZStack {
             switch currentScene {
-            case .onboarding:
-                OnboardingView(onStart: {
-                    navigate(to: .scanning)
-                })
+            case .scanningLeft:
+                ScanView(
+                    footSide: .left,
+                    onScanComplete: { scanned in
+                        self.leftMeasurement = scanned
+                        navigate(to: .scanningRight)
+                    },
+                    onCancel: nil
+                )
                 .transition(.asymmetric(
                     insertion: .opacity,
-                    removal: .move(edge: .leading).combined(with: .opacity)
+                    removal: .opacity
                 ))
 
-            case .scanning:
+            case .scanningRight:
                 ScanView(
+                    footSide: .right,
                     onScanComplete: { scanned in
-                        self.measurement = scanned
-                        self.flatFootLevel = FlatFootClassifier.classify(scanned)
+                        self.rightMeasurement = scanned
+                        if let left = leftMeasurement {
+                            self.bilateralResult = FlatFootClassifier.classifyBilateral(
+                                left: left,
+                                right: scanned
+                            )
+                        }
                         navigate(to: .analyzing)
                     },
                     onCancel: {
-                        navigate(to: .onboarding)
+                        navigate(to: .scanningLeft)
                     }
                 )
                 .transition(.asymmetric(
@@ -47,8 +58,8 @@ struct ContentView: View {
                 ))
 
             case .analyzing:
-                if let m = measurement {
-                    AnalyzingView(measurement: m, onComplete: {
+                if let result = bilateralResult {
+                    AnalyzingView(bilateralResult: result, onComplete: {
                         navigate(to: .result)
                     })
                     .transition(.asymmetric(
@@ -58,30 +69,11 @@ struct ContentView: View {
                 }
 
             case .result:
-                if let m = measurement {
+                if let result = bilateralResult {
                     ResultView(
-                        measurement: m,
-                        level: flatFootLevel,
-                        onShowReport: {
-                            navigate(to: .report)
-                        },
+                        bilateralResult: result,
                         onRescan: {
-                            resetAndNavigate(to: .onboarding)
-                        }
-                    )
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .trailing).combined(with: .opacity),
-                        removal: .move(edge: .leading).combined(with: .opacity)
-                    ))
-                }
-
-            case .report:
-                if let m = measurement {
-                    ReportView(
-                        measurement: m,
-                        level: flatFootLevel,
-                        onRescan: {
-                            resetAndNavigate(to: .onboarding)
+                            resetAndNavigate(to: .scanningLeft)
                         }
                     )
                     .transition(.asymmetric(
@@ -104,8 +96,9 @@ struct ContentView: View {
 
     private func resetAndNavigate(to scene: AppScene) {
         withAnimation(.easeInOut(duration: 0.35)) {
-            measurement = nil
-            flatFootLevel = .normal
+            leftMeasurement = nil
+            rightMeasurement = nil
+            bilateralResult = nil
             currentScene = scene
         }
     }
@@ -115,5 +108,4 @@ struct ContentView: View {
 
 #Preview {
     ContentView()
-        .frame(width: 1024, height: 1366)
 }

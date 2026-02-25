@@ -1,22 +1,8 @@
 import SwiftUI
 
 struct ResultView: View {
-    let measurement: FootMeasurement
-    let level: FlatFootLevel
-    var onShowReport: () -> Void
+    let bilateralResult: BilateralResult
     var onRescan: () -> Void
-
-    private let score: Double
-
-    init(measurement: FootMeasurement, level: FlatFootLevel,
-         onShowReport: @escaping () -> Void,
-         onRescan: @escaping () -> Void) {
-        self.measurement = measurement
-        self.level = level
-        self.onShowReport = onShowReport
-        self.onRescan = onRescan
-        self.score = FlatFootClassifier.totalScore(for: measurement)
-    }
 
     var body: some View {
         ZStack {
@@ -27,43 +13,40 @@ struct ResultView: View {
                     // Header
                     ResultHeaderView()
 
+                    // Overall level badge
+                    OverallLevelSection(bilateralResult: bilateralResult)
+
                     // Stage indicator
-                    StageIndicatorView(level: level)
+                    StageIndicatorView(level: bilateralResult.overallLevel)
                         .padding(.horizontal, 32)
 
-                    // Level badge
-                    LevelBadgeView(level: level, score: score)
+                    // Asymmetry warning
+                    if bilateralResult.isAsymmetric {
+                        AsymmetryWarningView(
+                            leftScore: bilateralResult.leftScore,
+                            rightScore: bilateralResult.rightScore
+                        )
+                        .padding(.horizontal, 24)
+                    }
 
-                    // Metric cards
-                    MetricComparisonSection(measurement: measurement)
+                    // Bilateral comparison cards
+                    BilateralComparisonSection(bilateralResult: bilateralResult)
                         .padding(.horizontal, 24)
 
                     // Disclaimer
                     DisclaimerView()
                         .padding(.horizontal, 24)
 
-                    // Action buttons
-                    VStack(spacing: 12) {
-                        Button(action: onShowReport) {
-                            HStack(spacing: 6) {
-                                Text("상세 리포트 보기")
-                                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                                Text("→")
-                                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                            }
+                    // Action button
+                    Button(action: onRescan) {
+                        Text("다시 검사하기")
+                            .font(.system(size: 17, weight: .semibold, design: .rounded))
                             .foregroundColor(.white)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 16)
                             .background(Color(hex: "#4A90D9"))
                             .cornerRadius(12)
                             .shadow(color: Color(hex: "#4A90D9").opacity(0.3), radius: 8, x: 0, y: 4)
-                        }
-
-                        Button(action: onRescan) {
-                            Text("다시 검사하기")
-                                .font(.system(size: 15, weight: .medium, design: .rounded))
-                                .foregroundColor(Color(hex: "#4A90D9"))
-                        }
                     }
                     .padding(.horizontal, 40)
                     .padding(.bottom, 32)
@@ -85,11 +68,11 @@ private struct ResultHeaderView: View {
                 Image(systemName: "checkmark.circle.fill")
                     .font(.system(size: 28))
                     .foregroundColor(Color(hex: "#5EC98A"))
-                Text("측정 완료")
+                Text("양발 측정 완료")
                     .font(.system(size: 28, weight: .bold, design: .rounded))
                     .foregroundColor(Color(hex: "#1C2B3A"))
             }
-            Text("발 아치 분석이 완료되었습니다")
+            Text("양발 아치 분석이 완료되었습니다")
                 .font(.system(size: 15, weight: .regular))
                 .foregroundColor(Color(hex: "#1C2B3A").opacity(0.55))
         }
@@ -100,6 +83,93 @@ private struct ResultHeaderView: View {
                 appeared = true
             }
         }
+    }
+}
+
+// MARK: - Overall Level Section
+
+private struct OverallLevelSection: View {
+    let bilateralResult: BilateralResult
+
+    var body: some View {
+        VStack(spacing: 12) {
+            // Overall badge
+            Text(bilateralResult.overallLevel.rawValue)
+                .font(.system(size: 24, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 10)
+                .background(bilateralResult.overallLevel.color)
+                .cornerRadius(20)
+
+            Text(String(format: "종합 점수: %.0f점", bilateralResult.overallScore))
+                .font(.system(size: 14, weight: .regular, design: .monospaced))
+                .foregroundColor(Color(hex: "#1C2B3A").opacity(0.55))
+
+            Text(bilateralResult.overallLevel.description)
+                .font(.system(size: 14, weight: .regular))
+                .foregroundColor(Color(hex: "#1C2B3A").opacity(0.7))
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 48)
+
+            // Per-foot badges
+            HStack(spacing: 16) {
+                FootLevelBadge(side: .left, level: bilateralResult.leftLevel, score: bilateralResult.leftScore)
+                FootLevelBadge(side: .right, level: bilateralResult.rightLevel, score: bilateralResult.rightScore)
+            }
+            .padding(.top, 4)
+        }
+    }
+}
+
+private struct FootLevelBadge: View {
+    let side: FootSide
+    let level: FlatFootLevel
+    let score: Float
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(side.rawValue)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundColor(Color(hex: "#1C2B3A").opacity(0.5))
+            Text(level.rawValue)
+                .font(.system(size: 14, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 4)
+                .background(level.color)
+                .cornerRadius(12)
+            Text(String(format: "%.0f점", score))
+                .font(.system(size: 12, weight: .medium, design: .monospaced))
+                .foregroundColor(Color(hex: "#1C2B3A").opacity(0.5))
+        }
+    }
+}
+
+// MARK: - Asymmetry Warning
+
+private struct AsymmetryWarningView: View {
+    let leftScore: Float
+    let rightScore: Float
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 16))
+                .foregroundColor(Color(hex: "#E07B23"))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("좌우 비대칭 주의")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundColor(Color(hex: "#E07B23"))
+                Text(String(format: "양발 점수 차이: %.0f점 (왼발 %.0f점 / 오른발 %.0f점)", abs(leftScore - rightScore), leftScore, rightScore))
+                    .font(.system(size: 12, weight: .regular))
+                    .foregroundColor(Color(hex: "#1C2B3A").opacity(0.6))
+            }
+            Spacer()
+        }
+        .padding(14)
+        .background(Color(hex: "#FFF0E0"))
+        .cornerRadius(12)
     }
 }
 
@@ -168,61 +238,35 @@ private struct StageIndicatorView: View {
     }
 }
 
-// MARK: - Level Badge
+// MARK: - Bilateral Comparison Section
 
-private struct LevelBadgeView: View {
-    let level: FlatFootLevel
-    let score: Double
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Text(level.rawValue)
-                .font(.system(size: 24, weight: .bold, design: .rounded))
-                .foregroundColor(.white)
-                .padding(.horizontal, 28)
-                .padding(.vertical, 10)
-                .background(level.color)
-                .cornerRadius(20)
-
-            Text(String(format: "종합 점수: %.0f점", score))
-                .font(.system(size: 14, weight: .regular, design: .monospaced))
-                .foregroundColor(Color(hex: "#1C2B3A").opacity(0.55))
-
-            Text(level.description)
-                .font(.system(size: 14, weight: .regular))
-                .foregroundColor(Color(hex: "#1C2B3A").opacity(0.7))
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 48)
-        }
-    }
-}
-
-// MARK: - Metric Comparison Section
-
-private struct MetricComparisonSection: View {
-    let measurement: FootMeasurement
+private struct BilateralComparisonSection: View {
+    let bilateralResult: BilateralResult
 
     var body: some View {
         VStack(spacing: 12) {
-            ResultMetricCard(
+            BilateralMetricCard(
                 title: "아치 높이",
-                measured: Double(measurement.archHeight),
+                leftValue: Double(bilateralResult.left.archHeight),
+                rightValue: Double(bilateralResult.right.archHeight),
                 normal: Double(FootMeasurement.normalArchHeight),
                 unit: "mm",
                 comparison: .atLeast,
                 format: "%.1f"
             )
-            ResultMetricCard(
+            BilateralMetricCard(
                 title: "AHI (아치 높이 지수)",
-                measured: Double(measurement.archHeightIndex),
+                leftValue: Double(bilateralResult.left.archHeightIndex),
+                rightValue: Double(bilateralResult.right.archHeightIndex),
                 normal: Double(FootMeasurement.normalAHI),
                 unit: "",
                 comparison: .atLeast,
                 format: "%.2f"
             )
-            ResultMetricCard(
+            BilateralMetricCard(
                 title: "CSI (샤포 지수)",
-                measured: Double(measurement.chippauxIndex),
+                leftValue: Double(bilateralResult.left.chippauxIndex),
+                rightValue: Double(bilateralResult.right.chippauxIndex),
                 normal: Double(FootMeasurement.normalCSI),
                 unit: "%",
                 comparison: .atMost,
@@ -236,53 +280,76 @@ private enum ComparisonDirection {
     case atLeast, atMost
 }
 
-private struct ResultMetricCard: View {
+private struct BilateralMetricCard: View {
     let title: String
-    let measured: Double
+    let leftValue: Double
+    let rightValue: Double
     let normal: Double
     let unit: String
     let comparison: ComparisonDirection
     let format: String
 
-    private var isNormal: Bool {
+    private func isNormal(_ value: Double) -> Bool {
         switch comparison {
-        case .atLeast: return measured >= normal
-        case .atMost:  return measured <= normal
+        case .atLeast: return value >= normal
+        case .atMost:  return value <= normal
         }
     }
 
-    private var statusColor: Color {
-        isNormal ? Color(hex: "#5EC98A") : Color(hex: "#E05C5C")
+    private func statusColor(_ value: Double) -> Color {
+        isNormal(value) ? Color(hex: "#5EC98A") : Color(hex: "#E05C5C")
     }
 
     var body: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 10) {
+            // Title row
+            HStack {
                 Text(title)
                     .font(.system(size: 13, weight: .medium))
                     .foregroundColor(Color(hex: "#1C2B3A").opacity(0.6))
-
-                Text(String(format: format, measured) + (unit.isEmpty ? "" : " " + unit))
-                    .font(.system(size: 22, weight: .bold, design: .monospaced))
-                    .foregroundColor(statusColor)
-            }
-
-            Spacer()
-
-            VStack(alignment: .trailing, spacing: 4) {
-                Text("기준")
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(Color(hex: "#1C2B3A").opacity(0.45))
+                Spacer()
                 let dirSymbol = comparison == .atLeast ? "↑" : "↓"
-                Text(String(format: format, normal) + (unit.isEmpty ? "" : " " + unit) + dirSymbol)
-                    .font(.system(size: 15, weight: .medium, design: .monospaced))
-                    .foregroundColor(Color(hex: "#1C2B3A").opacity(0.55))
+                Text("기준 " + String(format: format, normal) + (unit.isEmpty ? "" : unit) + dirSymbol)
+                    .font(.system(size: 12, weight: .regular, design: .monospaced))
+                    .foregroundColor(Color(hex: "#1C2B3A").opacity(0.45))
             }
 
-            // Status indicator
-            Image(systemName: isNormal ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                .font(.system(size: 22))
-                .foregroundColor(statusColor)
+            // Left/Right comparison
+            HStack(spacing: 16) {
+                // Left
+                VStack(spacing: 4) {
+                    Text("왼발")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color(hex: "#1C2B3A").opacity(0.45))
+                    HStack(spacing: 4) {
+                        Text(String(format: format, leftValue) + (unit.isEmpty ? "" : " " + unit))
+                            .font(.system(size: 20, weight: .bold, design: .monospaced))
+                            .foregroundColor(statusColor(leftValue))
+                        Image(systemName: isNormal(leftValue) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(statusColor(leftValue))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+
+                Divider().frame(height: 40)
+
+                // Right
+                VStack(spacing: 4) {
+                    Text("오른발")
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color(hex: "#1C2B3A").opacity(0.45))
+                    HStack(spacing: 4) {
+                        Text(String(format: format, rightValue) + (unit.isEmpty ? "" : " " + unit))
+                            .font(.system(size: 20, weight: .bold, design: .monospaced))
+                            .foregroundColor(statusColor(rightValue))
+                        Image(systemName: isNormal(rightValue) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                            .font(.system(size: 16))
+                            .foregroundColor(statusColor(rightValue))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
         .padding(16)
         .background(Color.white)
@@ -315,10 +382,7 @@ struct DisclaimerView: View {
 
 #Preview {
     ResultView(
-        measurement: .sample,
-        level: .mild,
-        onShowReport: {},
+        bilateralResult: .sample,
         onRescan: {}
     )
-    .frame(width: 1024, height: 1366)
 }
