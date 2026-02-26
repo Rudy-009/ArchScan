@@ -52,9 +52,7 @@ ArchScan/
 ├── Models/
 │   ├── FootScanData.swift            # 측정 데이터 구조체
 │   ├── FlatFootLevel.swift           # 평발 단계 열거형
-│   └── FlatFootClassifier.swift      # Core ML + 규칙 기반 분류
-├── ML/
-│   └── ArchScanClassifier.mlmodel    # Create ML로 학습한 분류 모델
+│   └── FlatFootClassifier.swift      # 규칙 기반 가중 점수 분류
 └── Utils/
     └── MeasurementCalculator.swift   # 수치 정규화 유틸리티
 ```
@@ -104,7 +102,7 @@ ArchScan/
   AHI:         0.00 → 0.28     AHI:         0.00 → 0.32
   CSI:         0% → 52%        CSI:         0% → 41%
   ```
-- "Core ML 분석 중..." 텍스트
+- "분석 중..." 텍스트
 - 분석 완료 시 자동으로 Scene 4 전환
 
 ---
@@ -246,13 +244,7 @@ maxFootWidth: 발 전체 최대 폭
 
 ## 분류 알고리즘 (`FlatFootClassifier.swift`)
 
-### Core ML 우선, 규칙 기반 Fallback
-```
-1순위: ArchScanClassifier.mlmodel (Core ML)
-2순위: 규칙 기반 가중 점수 계산 (아래)
-```
-
-### 규칙 기반 점수 계산 (개별 발)
+### 규칙 기반 가중 점수 계산 (개별 발)
 ```
 archScore = min((archHeight / 18.0) × 100, 100)      // 가중치 40%
 ahiScore  = min((AHI / 0.31) × 100, 100)             // 가중치 40%
@@ -274,13 +266,6 @@ static func classifyBilateral(left: FootMeasurement, right: FootMeasurement) -> 
 - `overallLevel` = 양발 중 더 심한 단계 (worse of two)
 - `overallScore` = (leftScore + rightScore) / 2
 - `isAsymmetric` = |leftScore - rightScore| > 15점이면 `true` → 좌우 비대칭 주의 경고
-
-### Core ML 모델 학습 방법
-- 도구: **Apple Create ML** → Tabular Classification
-- 입력 피처: `arch_height`, `AHI`, `CSI`
-- 라벨: `normal` / `mild` / `moderate` / `severe`
-- 학습 데이터: 의학 논문 기반 수치 + 직접 수집 데이터 CSV
-- 출력: `ArchScanClassifier.mlmodel` → Xcode 드래그앤드롭 탑재
 
 ---
 
@@ -318,10 +303,7 @@ Text:       #1C2B3A  (다크 네이비)
 |------|------|
 | **ARKit** | LiDAR 세션, `ARMeshAnchor`, `ARPlaneAnchor` |
 | **RealityKit** | 발 3D 메시 렌더링, 정상 발과 나란히 비교 |
-| **Core ML** | 평발 분류 모델 추론 |
-| **Create ML** | 모델 학습 (개발 시) |
 | **SwiftUI** | 전체 UI 및 애니메이션 |
-| **Swift Charts** | 3가지 지표 정상 범위 대비 시각화 |
 
 ---
 
@@ -329,7 +311,7 @@ Text:       #1C2B3A  (다크 네이비)
 
 1. **LiDAR 미지원 기기 처리:** `ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh)` 체크 후 미지원 시 안내 메시지 표시
 2. **25MB 제한:** 3D 에셋 최소화, 애니메이션은 SwiftUI 네이티브 우선
-3. **오프라인 작동:** 모든 리소스(mlmodel, 텍스트) 로컬 번들 포함
+3. **오프라인 작동:** 모든 리소스 로컬 번들 포함
 4. **카메라 권한:** `NSCameraUsageDescription` Info.plist 설정 필수
 5. **의료 면책 조항:** Scene 4(결과)에 전문의 상담 권장 문구 필수
 6. **양발 스캔 전환:** 왼발 스캔 완료 후 ARSession 리셋하여 오른발 스캔 시작, 세션 간 데이터 독립 보장
@@ -347,7 +329,6 @@ Priority 1 (Must Have)
 └── 4개 Scene 전체 UI (양발 비교 레이아웃)
 
 Priority 2 (Should Have)
-├── Core ML 모델 탑재
 ├── 발 3D 메시 시각화 (RealityKit)
 └── Swift Charts 양발 비교 Grouped Bar Chart
 

@@ -57,7 +57,7 @@ struct AnalyzingView: View {
 
                 // Analyzing text
                 HStack(spacing: 2) {
-                    Text("Core ML 분석 중")
+                    Text("분석 중")
                         .font(.system(size: 16, weight: .medium, design: .rounded))
                         .foregroundColor(Color(hex: "#1C2B3A").opacity(0.65))
                     Text(String(repeating: ".", count: dotCount))

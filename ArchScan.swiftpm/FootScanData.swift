@@ -1,0 +1,74 @@
+import Foundation
+
+// MARK: - Foot Side
+
+enum FootSide: String, Codable, CaseIterable, Identifiable, Sendable {
+    case left = "Left"
+    case right = "Right"
+    
+    var id: String { rawValue }
+}
+
+// MARK: - Foot Measurement
+
+struct FootMeasurement: Codable, Equatable, Sendable {
+    var side: FootSide
+    var archHeight: Float      // mm (normal: ≥ 18mm)
+    var archHeightIndex: Float // AHI (normal: ≥ 0.31)
+    var chippauxIndex: Float   // CSI % (normal: ≤ 45%)
+    var footLength: Float      // mm
+    var footWidth: Float       // mm
+}
+
+extension FootMeasurement {
+    static var sampleLeft: FootMeasurement {
+        FootMeasurement(
+            side: .left,
+            archHeight: 14.2,
+            archHeightIndex: 0.28,
+            chippauxIndex: 52.0,
+            footLength: 260.0,
+            footWidth: 95.0
+        )
+    }
+    
+    static var sampleRight: FootMeasurement {
+        FootMeasurement(
+            side: .right,
+            archHeight: 16.8,
+            archHeightIndex: 0.32,
+            chippauxIndex: 41.0,
+            footLength: 258.0,
+            footWidth: 93.0
+        )
+    }
+    
+    static var sample: FootMeasurement { sampleLeft }
+    
+    static let normalArchHeight: Float = 18.0
+    static let normalAHI: Float = 0.31
+    static let normalCSI: Float = 45.0
+}
+
+// MARK: - Bilateral Result
+
+struct BilateralResult: Equatable, Sendable {
+    var left: FootMeasurement
+    var right: FootMeasurement
+    var leftLevel: FlatFootLevel
+    var rightLevel: FlatFootLevel
+    var leftScore: Float
+    var rightScore: Float
+    var overallLevel: FlatFootLevel
+    var overallScore: Float
+    var isAsymmetric: Bool
+}
+
+extension BilateralResult {
+    static var sample: BilateralResult {
+        FlatFootClassifier.classifyBilateral(
+            left: .sampleLeft,
+            right: .sampleRight
+        )
+    }
+}
