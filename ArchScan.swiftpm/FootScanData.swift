@@ -1,4 +1,12 @@
 import Foundation
+import simd
+
+// MARK: - Scan Phase
+
+enum ScanPhase: String, Codable, CaseIterable, Sendable {
+    case topDown = "TopDown"
+    case medialSide = "MedialSide"
+}
 
 // MARK: - Foot Side
 
@@ -18,6 +26,33 @@ struct FootMeasurement: Codable, Equatable, Sendable {
     var chippauxIndex: Float   // CSI % (normal: ≤ 45%)
     var footLength: Float      // mm
     var footWidth: Float       // mm
+
+    // Scan data (transient — 시각화용, Codable에서 제외)
+    var topDownPoints: [SIMD3<Float>] = []
+    var medialPoints: [SIMD3<Float>] = []
+    var floorY: Float = 0.0
+
+    enum CodingKeys: String, CodingKey {
+        case side, archHeight, archHeightIndex, chippauxIndex, footLength, footWidth
+    }
+}
+
+// MARK: - Foot Validation Result
+
+enum FootValidationResult: Sendable {
+    case valid
+    case tooSmall
+    case tooLarge
+    case insufficientData
+
+    var message: String {
+        switch self {
+        case .valid:            return "Valid foot scan"
+        case .tooSmall:         return "Detected region is too small to be a foot"
+        case .tooLarge:         return "Detected region is too large to be a foot"
+        case .insufficientData: return "Not enough scan data collected"
+        }
+    }
 }
 
 extension FootMeasurement {

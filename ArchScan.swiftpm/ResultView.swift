@@ -1,4 +1,5 @@
 import SwiftUI
+import SceneKit
 
 struct ResultView: View {
     let bilateralResult: BilateralResult
@@ -25,7 +26,7 @@ struct ResultView: View {
                         .padding(.horizontal, 24)
                     }
                     
-                    BilateralComparisonSection(bilateralResult: bilateralResult)
+                    BilateralPointCloudSection(bilateralResult: bilateralResult)
                         .padding(.horizontal, 24)
                     
                     DisclaimerView()
@@ -216,114 +217,62 @@ private struct StageIndicatorView: View {
     }
 }
 
-// MARK: - Bilateral Comparison Section
+// MARK: - Bilateral Point Cloud Section
 
-private struct BilateralComparisonSection: View {
+private struct BilateralPointCloudSection: View {
     let bilateralResult: BilateralResult
-    
+
     var body: some View {
         VStack(spacing: 12) {
-            BilateralMetricCard(
-                title: "Arch Height",
-                leftValue: Double(bilateralResult.left.archHeight),
-                rightValue: Double(bilateralResult.right.archHeight),
-                normal: Double(FootMeasurement.normalArchHeight),
-                unit: "mm",
-                comparison: .atLeast,
-                format: "%.1f"
-            )
-            BilateralMetricCard(
-                title: "AHI (Arch Height Index)",
-                leftValue: Double(bilateralResult.left.archHeightIndex),
-                rightValue: Double(bilateralResult.right.archHeightIndex),
-                normal: Double(FootMeasurement.normalAHI),
-                unit: "",
-                comparison: .atLeast,
-                format: "%.2f"
-            )
-            BilateralMetricCard(
-                title: "CSI (Chippaux Index)",
-                leftValue: Double(bilateralResult.left.chippauxIndex),
-                rightValue: Double(bilateralResult.right.chippauxIndex),
-                normal: Double(FootMeasurement.normalCSI),
-                unit: "%",
-                comparison: .atMost,
-                format: "%.0f"
-            )
-        }
-    }
-}
+            Text("3D Scan Result")
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundColor(AppColor.text.opacity(0.7))
 
-private enum ComparisonDirection {
-    case atLeast, atMost
-}
-
-private struct BilateralMetricCard: View {
-    let title: String
-    let leftValue: Double
-    let rightValue: Double
-    let normal: Double
-    let unit: String
-    let comparison: ComparisonDirection
-    let format: String
-    
-    private func isNormal(_ value: Double) -> Bool {
-        switch comparison {
-        case .atLeast: return value >= normal
-        case .atMost:  return value <= normal
-        }
-    }
-    
-    private func statusColor(_ value: Double) -> Color {
-        isNormal(value) ? AppColor.normal : AppColor.severe
-    }
-    
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(AppColor.text.opacity(0.6))
-                Spacer()
-                let dirSymbol = comparison == .atLeast ? "↑" : "↓"
-                Text("Ref. " + String(format: format, normal) + (unit.isEmpty ? "" : unit) + dirSymbol)
-                    .font(.system(size: 12, weight: .regular, design: .monospaced))
-                    .foregroundColor(AppColor.text.opacity(0.45))
-            }
-            
-            HStack(spacing: 16) {
-                VStack(spacing: 4) {
+            HStack(spacing: 12) {
+                // Left foot
+                VStack(spacing: 6) {
                     Text("Left")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(AppColor.text.opacity(0.45))
-                    HStack(spacing: 4) {
-                        Text(String(format: format, leftValue) + (unit.isEmpty ? "" : " " + unit))
-                            .font(.system(size: 20, weight: .bold, design: .monospaced))
-                            .foregroundColor(statusColor(leftValue))
-                        Image(systemName: isNormal(leftValue) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                            .font(.system(size: 16))
-                            .foregroundColor(statusColor(leftValue))
-                    }
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundColor(AppColor.text.opacity(0.5))
+                    PointCloudSceneView(
+                        topDownPoints: bilateralResult.left.topDownPoints,
+                        medialPoints: bilateralResult.left.medialPoints,
+                        floorY: bilateralResult.left.floorY
+                    )
+                    .frame(height: 240)
+                    .cornerRadius(12)
                 }
                 .frame(maxWidth: .infinity)
-                
-                Divider().frame(height: 40)
-                
-                VStack(spacing: 4) {
+
+                // Right foot
+                VStack(spacing: 6) {
                     Text("Right")
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(AppColor.text.opacity(0.45))
-                    HStack(spacing: 4) {
-                        Text(String(format: format, rightValue) + (unit.isEmpty ? "" : " " + unit))
-                            .font(.system(size: 20, weight: .bold, design: .monospaced))
-                            .foregroundColor(statusColor(rightValue))
-                        Image(systemName: isNormal(rightValue) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                            .font(.system(size: 16))
-                            .foregroundColor(statusColor(rightValue))
-                    }
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundColor(AppColor.text.opacity(0.5))
+                    PointCloudSceneView(
+                        topDownPoints: bilateralResult.right.topDownPoints,
+                        medialPoints: bilateralResult.right.medialPoints,
+                        floorY: bilateralResult.right.floorY
+                    )
+                    .frame(height: 240)
+                    .cornerRadius(12)
                 }
                 .frame(maxWidth: .infinity)
             }
+
+            // Color legend
+            HStack(spacing: 16) {
+                HStack(spacing: 4) {
+                    Circle().fill(.red).frame(width: 8, height: 8)
+                    Text("Floor contact")
+                }
+                HStack(spacing: 4) {
+                    Circle().fill(.blue).frame(width: 8, height: 8)
+                    Text("Arch (elevated)")
+                }
+            }
+            .font(.system(size: 12, design: .rounded))
+            .foregroundColor(AppColor.text.opacity(0.6))
         }
         .padding(16)
         .background(Color.white)
