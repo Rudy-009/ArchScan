@@ -3,6 +3,10 @@ import SwiftUI
 struct ResultView: View {
     let bilateralResult: BilateralResult
     var onRescan: () -> Void
+    var onSave: (() -> Void)?
+    var onViewHistory: (() -> Void)?
+
+    @State private var isSaved = false
 
     var body: some View {
         ZStack {
@@ -34,15 +38,50 @@ struct ResultView: View {
                     DisclaimerView()
                         .padding(.horizontal, 24)
 
-                    Button(action: onRescan) {
-                        Text("Scan Again")
-                            .font(.system(size: 17, weight: .semibold, design: .rounded))
-                            .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 16)
-                            .background(AppColor.primary)
-                            .cornerRadius(12)
-                            .shadow(color: AppColor.primary.opacity(0.3), radius: 8, x: 0, y: 4)
+                    VStack(spacing: 12) {
+                        if let onSave {
+                            Button(action: {
+                                onSave()
+                                isSaved = true
+                            }) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: isSaved ? "checkmark.circle.fill" : "square.and.arrow.down")
+                                        .font(.system(size: 16, weight: .medium))
+                                    Text(isSaved ? "Saved" : "Save Result")
+                                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                }
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(isSaved ? AppColor.normal : AppColor.primary)
+                                .cornerRadius(12)
+                                .shadow(color: (isSaved ? AppColor.normal : AppColor.primary).opacity(0.3), radius: 8, x: 0, y: 4)
+                            }
+                            .disabled(isSaved)
+                        }
+
+                        if let onViewHistory {
+                            Button(action: onViewHistory) {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "clock.arrow.circlepath")
+                                        .font(.system(size: 15))
+                                    Text("View History")
+                                        .font(.system(size: 16, weight: .medium, design: .rounded))
+                                }
+                                .foregroundColor(AppColor.primary)
+                            }
+                        }
+
+                        Button(action: onRescan) {
+                            Text("Scan Again")
+                                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                                .foregroundColor(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                                .background(AppColor.primary)
+                                .cornerRadius(12)
+                                .shadow(color: AppColor.primary.opacity(0.3), radius: 8, x: 0, y: 4)
+                        }
                     }
                     .padding(.horizontal, 40)
                     .padding(.bottom, 32)
@@ -424,6 +463,8 @@ struct DisclaimerView: View {
 #Preview {
     ResultView(
         bilateralResult: .sample,
-        onRescan: {}
+        onRescan: {},
+        onSave: {},
+        onViewHistory: {}
     )
 }

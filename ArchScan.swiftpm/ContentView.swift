@@ -7,6 +7,7 @@ enum AppScene: Equatable {
     case scanningRight     // Right foot scan
     case analyzing
     case result
+    case history
 }
 
 // MARK: - Content View (Scene Router)
@@ -17,6 +18,7 @@ struct ContentView: View {
     @State private var leftMeasurement: FootMeasurement?
     @State private var rightMeasurement: FootMeasurement?
     @State private var bilateralResult: BilateralResult?
+    @StateObject private var historyStore = ScanHistoryStore()
 
     var body: some View {
         ZStack {
@@ -74,6 +76,12 @@ struct ContentView: View {
                         bilateralResult: result,
                         onRescan: {
                             resetAndNavigate(to: .scanningLeft)
+                        },
+                        onSave: {
+                            historyStore.save(result)
+                        },
+                        onViewHistory: {
+                            navigate(to: .history)
                         }
                     )
                     .transition(.asymmetric(
@@ -81,6 +89,19 @@ struct ContentView: View {
                         removal: .opacity
                     ))
                 }
+
+            case .history:
+                HistoryView(
+                    store: historyStore,
+                    onClose: {
+                        navigate(to: .result)
+                    },
+                    onSelect: { _ in }
+                )
+                .transition(.asymmetric(
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
+                    removal: .move(edge: .trailing).combined(with: .opacity)
+                ))
             }
         }
         .animation(.easeInOut(duration: 0.35), value: currentScene)

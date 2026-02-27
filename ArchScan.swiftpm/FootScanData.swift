@@ -148,7 +148,7 @@ extension FootMeasurement {
 
 // MARK: - Bilateral Result
 
-struct BilateralResult: Equatable, Sendable {
+struct BilateralResult: Equatable, Sendable, Codable {
     var left: FootMeasurement
     var right: FootMeasurement
     var leftLevel: FlatFootLevel
@@ -158,6 +158,14 @@ struct BilateralResult: Equatable, Sendable {
     var overallLevel: FlatFootLevel
     var overallScore: Float
     var isAsymmetric: Bool
+}
+
+// MARK: - Saved Scan Result
+
+struct SavedScanResult: Codable, Identifiable, Equatable {
+    let id: UUID
+    let date: Date
+    let result: BilateralResult
 }
 
 extension BilateralResult {
