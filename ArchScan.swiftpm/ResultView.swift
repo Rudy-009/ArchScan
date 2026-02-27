@@ -1,5 +1,4 @@
 import SwiftUI
-import SceneKit
 
 struct ResultView: View {
     let bilateralResult: BilateralResult
@@ -17,17 +16,6 @@ struct ResultView: View {
                     
                     StageIndicatorView(level: bilateralResult.overallLevel)
                         .padding(.horizontal, 32)
-                    
-                    if bilateralResult.isAsymmetric {
-                        AsymmetryWarningView(
-                            leftScore: bilateralResult.leftScore,
-                            rightScore: bilateralResult.rightScore
-                        )
-                        .padding(.horizontal, 24)
-                    }
-                    
-                    BilateralPointCloudSection(bilateralResult: bilateralResult)
-                        .padding(.horizontal, 24)
                     
                     DisclaimerView()
                         .padding(.horizontal, 24)
@@ -138,33 +126,6 @@ private struct FootLevelBadge: View {
     }
 }
 
-// MARK: - Asymmetry Warning
-
-private struct AsymmetryWarningView: View {
-    let leftScore: Float
-    let rightScore: Float
-    
-    var body: some View {
-        HStack(alignment: .center, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 16))
-                .foregroundColor(AppColor.moderate)
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Asymmetry Warning")
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundColor(AppColor.moderate)
-                Text(String(format: "Score difference: %.0f pts (Left %.0f / Right %.0f)", abs(leftScore - rightScore), leftScore, rightScore))
-                    .font(.system(size: 12, weight: .regular))
-                    .foregroundColor(AppColor.text.opacity(0.6))
-            }
-            Spacer()
-        }
-        .padding(14)
-        .background(AppColor.warningBackground)
-        .cornerRadius(12)
-    }
-}
-
 // MARK: - Stage Indicator
 
 private struct StageIndicatorView: View {
@@ -214,70 +175,6 @@ private struct StageIndicatorView: View {
                     .foregroundColor(AppColor.text.opacity(0.5))
             }
         }
-    }
-}
-
-// MARK: - Bilateral Point Cloud Section
-
-private struct BilateralPointCloudSection: View {
-    let bilateralResult: BilateralResult
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Text("3D Scan Result")
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundColor(AppColor.text.opacity(0.7))
-
-            HStack(spacing: 12) {
-                // Left foot
-                VStack(spacing: 6) {
-                    Text("Left")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundColor(AppColor.text.opacity(0.5))
-                    PointCloudSceneView(
-                        topDownPoints: bilateralResult.left.topDownPoints,
-                        medialPoints: bilateralResult.left.medialPoints,
-                        floorY: bilateralResult.left.floorY
-                    )
-                    .frame(height: 240)
-                    .cornerRadius(12)
-                }
-                .frame(maxWidth: .infinity)
-
-                // Right foot
-                VStack(spacing: 6) {
-                    Text("Right")
-                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                        .foregroundColor(AppColor.text.opacity(0.5))
-                    PointCloudSceneView(
-                        topDownPoints: bilateralResult.right.topDownPoints,
-                        medialPoints: bilateralResult.right.medialPoints,
-                        floorY: bilateralResult.right.floorY
-                    )
-                    .frame(height: 240)
-                    .cornerRadius(12)
-                }
-                .frame(maxWidth: .infinity)
-            }
-
-            // Color legend
-            HStack(spacing: 16) {
-                HStack(spacing: 4) {
-                    Circle().fill(.red).frame(width: 8, height: 8)
-                    Text("Floor contact")
-                }
-                HStack(spacing: 4) {
-                    Circle().fill(.blue).frame(width: 8, height: 8)
-                    Text("Arch (elevated)")
-                }
-            }
-            .font(.system(size: 12, design: .rounded))
-            .foregroundColor(AppColor.text.opacity(0.6))
-        }
-        .padding(16)
-        .background(Color.white)
-        .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
     }
 }
 
