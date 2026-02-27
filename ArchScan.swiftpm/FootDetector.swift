@@ -140,21 +140,6 @@ struct FootDetector {
         }
     }
 
-    // MARK: - Foot Size Validation
-
-    func validateFootSize(from points: [SIMD3<Float>]) -> FootValidationResult {
-        guard points.count >= 50 else { return .insufficientData }
-        guard let bounds = calculateFootBounds(from: points) else { return .insufficientData }
-
-        if bounds.footLength < Self.minFootLength || bounds.footWidth < Self.minFootWidth {
-            return .tooSmall
-        }
-        if bounds.footLength > Self.maxFootLength || bounds.footWidth > Self.maxFootWidth {
-            return .tooLarge
-        }
-        return .valid
-    }
-
     // MARK: - Statistical Outlier Removal (SOR)
 
     func removeOutliers(_ points: [SIMD3<Float>], k: Int, threshold: Float) -> [SIMD3<Float>] {

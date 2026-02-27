@@ -37,24 +37,6 @@ struct FootMeasurement: Codable, Equatable, Sendable {
     }
 }
 
-// MARK: - Foot Validation Result
-
-enum FootValidationResult: Sendable {
-    case valid
-    case tooSmall
-    case tooLarge
-    case insufficientData
-
-    var message: String {
-        switch self {
-        case .valid:            return "Valid foot scan"
-        case .tooSmall:         return "Detected region is too small to be a foot"
-        case .tooLarge:         return "Detected region is too large to be a foot"
-        case .insufficientData: return "Not enough scan data collected"
-        }
-    }
-}
-
 extension FootMeasurement {
     static var sampleLeft: FootMeasurement {
         FootMeasurement(
