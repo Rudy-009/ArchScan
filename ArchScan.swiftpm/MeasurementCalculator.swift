@@ -88,7 +88,9 @@ enum MeasurementCalculator {
             archHeightIndex: ahi,
             chippauxIndex: csi,
             footLength: footL,
-            footWidth: footW
+            footWidth: footW,
+            scanPoints: [],
+            floorY: floorY
         )
     }
     

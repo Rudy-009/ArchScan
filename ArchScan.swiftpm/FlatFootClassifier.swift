@@ -21,7 +21,7 @@ enum FlatFootClassifier {
         
         let archScore = min((arch / 18.0) * 100.0, 100.0)
         let ahiScore  = min((ahi / 0.31) * 100.0, 100.0)
-        let csiScore  = max(100.0 - ((csi - 45.0) / 30.0 * 100.0), 0.0)
+        let csiScore  = min(max(100.0 - ((csi - 45.0) / 30.0 * 100.0), 0.0), 100.0)
 
         return archScore * 0.4 + ahiScore * 0.4 + csiScore * 0.2
     }

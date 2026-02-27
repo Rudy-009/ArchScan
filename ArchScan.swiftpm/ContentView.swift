@@ -12,12 +12,12 @@ enum AppScene: Equatable {
 // MARK: - Content View (Scene Router)
 
 struct ContentView: View {
-    
+
     @State private var currentScene: AppScene = .scanningLeft
     @State private var leftMeasurement: FootMeasurement?
     @State private var rightMeasurement: FootMeasurement?
     @State private var bilateralResult: BilateralResult?
-    
+
     var body: some View {
         ZStack {
             switch currentScene {
@@ -31,7 +31,7 @@ struct ContentView: View {
                     onCancel: nil
                 )
                 .transition(.asymmetric(
-                    insertion: .opacity,
+                    insertion: .move(edge: .trailing).combined(with: .opacity),
                     removal: .opacity
                 ))
 
@@ -56,7 +56,7 @@ struct ContentView: View {
                     insertion: .move(edge: .trailing).combined(with: .opacity),
                     removal: .opacity
                 ))
-                
+
             case .analyzing:
                 if let result = bilateralResult {
                     AnalyzingView(bilateralResult: result, onComplete: {
@@ -67,7 +67,7 @@ struct ContentView: View {
                         removal: .move(edge: .leading).combined(with: .opacity)
                     ))
                 }
-                
+
             case .result:
                 if let result = bilateralResult {
                     ResultView(
@@ -85,15 +85,15 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.35), value: currentScene)
     }
-    
+
     // MARK: - Navigation Helpers
-    
+
     private func navigate(to scene: AppScene) {
         withAnimation(.easeInOut(duration: 0.35)) {
             currentScene = scene
         }
     }
-    
+
     private func resetAndNavigate(to scene: AppScene) {
         withAnimation(.easeInOut(duration: 0.35)) {
             leftMeasurement = nil
