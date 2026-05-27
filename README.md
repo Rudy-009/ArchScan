@@ -1,7 +1,7 @@
 # ArchScan
 ### Scan. Understand. Walk Better.
 
-<img src="images/winner_congratulations.png" width="500"> 
+<img src="images/winner_congratulations.png"> 
 
 **Swift Student Challenge 2026 Winner**
 
