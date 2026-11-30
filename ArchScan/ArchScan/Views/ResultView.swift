@@ -33,6 +33,13 @@ struct ResultView: View {
                     BilateralComparisonSection(bilateralResult: bilateralResult)
                         .padding(.horizontal, 24)
 
+                    // 3D 스캔 결과 시각화
+                    ScanResult3DCard(
+                        leftMeasurement: bilateralResult.left,
+                        rightMeasurement: bilateralResult.right
+                    )
+                    .padding(.horizontal, 24)
+
                     // Disclaimer
                     DisclaimerView()
                         .padding(.horizontal, 24)
@@ -245,15 +252,7 @@ private struct BilateralComparisonSection: View {
 
     var body: some View {
         VStack(spacing: 12) {
-            BilateralMetricCard(
-                title: "아치 높이",
-                leftValue: Double(bilateralResult.left.archHeight),
-                rightValue: Double(bilateralResult.right.archHeight),
-                normal: Double(FootMeasurement.normalArchHeight),
-                unit: "mm",
-                comparison: .atLeast,
-                format: "%.1f"
-            )
+            // 주 지표: AHI (점수 산출에 60% 반영)
             BilateralMetricCard(
                 title: "AHI (아치 높이 지수)",
                 leftValue: Double(bilateralResult.left.archHeightIndex),
@@ -261,8 +260,10 @@ private struct BilateralComparisonSection: View {
                 normal: Double(FootMeasurement.normalAHI),
                 unit: "",
                 comparison: .atLeast,
-                format: "%.2f"
+                format: "%.2f",
+                isPrimary: true
             )
+            // 주 지표: CSI (점수 산출에 40% 반영)
             BilateralMetricCard(
                 title: "CSI (샤포 지수)",
                 leftValue: Double(bilateralResult.left.chippauxIndex),
@@ -270,7 +271,19 @@ private struct BilateralComparisonSection: View {
                 normal: Double(FootMeasurement.normalCSI),
                 unit: "%",
                 comparison: .atMost,
-                format: "%.0f"
+                format: "%.0f",
+                isPrimary: true
+            )
+            // 보조 참고: 아치 높이 (점수 미반영 — LiDAR 표면 측정값)
+            BilateralMetricCard(
+                title: "아치 높이 (참고)",
+                leftValue: Double(bilateralResult.left.archHeight),
+                rightValue: Double(bilateralResult.right.archHeight),
+                normal: Double(FootMeasurement.normalArchHeight),
+                unit: "mm",
+                comparison: .atLeast,
+                format: "%.1f",
+                isPrimary: false
             )
         }
     }
@@ -288,6 +301,7 @@ private struct BilateralMetricCard: View {
     let unit: String
     let comparison: ComparisonDirection
     let format: String
+    var isPrimary: Bool = true
 
     private func isNormal(_ value: Double) -> Bool {
         switch comparison {
@@ -297,16 +311,33 @@ private struct BilateralMetricCard: View {
     }
 
     private func statusColor(_ value: Double) -> Color {
-        isNormal(value) ? Color(hex: "#5EC98A") : Color(hex: "#E05C5C")
+        if !isPrimary {
+            // 보조 지표는 연한 색상으로 표시
+            return isNormal(value)
+                ? Color(hex: "#5EC98A").opacity(0.7)
+                : Color(hex: "#E05C5C").opacity(0.7)
+        }
+        return isNormal(value) ? Color(hex: "#5EC98A") : Color(hex: "#E05C5C")
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // Title row
             HStack {
-                Text(title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundColor(Color(hex: "#1C2B3A").opacity(0.6))
+                HStack(spacing: 4) {
+                    Text(title)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundColor(Color(hex: "#1C2B3A").opacity(isPrimary ? 0.6 : 0.45))
+                    if !isPrimary {
+                        Text("참고")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundColor(Color(hex: "#4A90D9").opacity(0.7))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .background(Color(hex: "#4A90D9").opacity(0.1))
+                            .cornerRadius(4)
+                    }
+                }
                 Spacer()
                 let dirSymbol = comparison == .atLeast ? "↑" : "↓"
                 Text("기준 " + String(format: format, normal) + (unit.isEmpty ? "" : unit) + dirSymbol)
@@ -323,10 +354,10 @@ private struct BilateralMetricCard: View {
                         .foregroundColor(Color(hex: "#1C2B3A").opacity(0.45))
                     HStack(spacing: 4) {
                         Text(String(format: format, leftValue) + (unit.isEmpty ? "" : " " + unit))
-                            .font(.system(size: 20, weight: .bold, design: .monospaced))
+                            .font(.system(size: isPrimary ? 20 : 17, weight: .bold, design: .monospaced))
                             .foregroundColor(statusColor(leftValue))
                         Image(systemName: isNormal(leftValue) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                            .font(.system(size: 16))
+                            .font(.system(size: isPrimary ? 16 : 14))
                             .foregroundColor(statusColor(leftValue))
                     }
                 }
@@ -341,10 +372,10 @@ private struct BilateralMetricCard: View {
                         .foregroundColor(Color(hex: "#1C2B3A").opacity(0.45))
                     HStack(spacing: 4) {
                         Text(String(format: format, rightValue) + (unit.isEmpty ? "" : " " + unit))
-                            .font(.system(size: 20, weight: .bold, design: .monospaced))
+                            .font(.system(size: isPrimary ? 20 : 17, weight: .bold, design: .monospaced))
                             .foregroundColor(statusColor(rightValue))
                         Image(systemName: isNormal(rightValue) ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                            .font(.system(size: 16))
+                            .font(.system(size: isPrimary ? 16 : 14))
                             .foregroundColor(statusColor(rightValue))
                     }
                 }
@@ -352,9 +383,9 @@ private struct BilateralMetricCard: View {
             }
         }
         .padding(16)
-        .background(Color.white)
+        .background(isPrimary ? Color.white : Color(hex: "#F8F9FB"))
         .cornerRadius(12)
-        .shadow(color: Color.black.opacity(0.06), radius: 6, x: 0, y: 2)
+        .shadow(color: Color.black.opacity(isPrimary ? 0.06 : 0.03), radius: 6, x: 0, y: 2)
     }
 }
 

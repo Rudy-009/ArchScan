@@ -3,6 +3,7 @@ import SwiftUI
 // MARK: - App Scene Enum
 
 enum AppScene: Equatable {
+    case guide             // 측정 가이드
     case scanningLeft      // 왼발 스캔
     case scanningRight     // 오른발 스캔
     case analyzing
@@ -13,7 +14,7 @@ enum AppScene: Equatable {
 
 struct ContentView: View {
 
-    @State private var currentScene: AppScene = .scanningLeft
+    @State private var currentScene: AppScene = .guide
     @State private var leftMeasurement: FootMeasurement?
     @State private var rightMeasurement: FootMeasurement?
     @State private var bilateralResult: BilateralResult?
@@ -21,6 +22,15 @@ struct ContentView: View {
     var body: some View {
         ZStack {
             switch currentScene {
+            case .guide:
+                ScanGuideView(onStart: {
+                    navigate(to: .scanningLeft)
+                })
+                .transition(.asymmetric(
+                    insertion: .opacity,
+                    removal: .move(edge: .leading).combined(with: .opacity)
+                ))
+
             case .scanningLeft:
                 ScanView(
                     footSide: .left,
@@ -73,7 +83,7 @@ struct ContentView: View {
                     ResultView(
                         bilateralResult: result,
                         onRescan: {
-                            resetAndNavigate(to: .scanningLeft)
+                            resetAndNavigate(to: .guide)
                         }
                     )
                     .transition(.asymmetric(
