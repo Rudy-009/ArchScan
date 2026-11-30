@@ -102,10 +102,14 @@ final class LiDARScanner: NSObject, ObservableObject {
 
         footPoints = points
 
-        guard let measurement = analyzer.analyzeMesh(points: points, floorY: floorY) else {
+        guard var measurement = analyzer.analyzeMesh(points: points, floorY: floorY) else {
             scanState = .failed("발 포인트 클라우드 분석에 실패했습니다.")
             return
         }
+
+        // 3D 시각화를 위해 포인트 클라우드 데이터 첨부
+        measurement.scanPoints = points
+        measurement.floorY = floorY
 
         session.pause()
         scanState = .completed(measurement)
